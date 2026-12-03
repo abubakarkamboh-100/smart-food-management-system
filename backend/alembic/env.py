@@ -13,9 +13,12 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 config = context.config
 
 # Override sqlalchemy.url from environment variable
-database_url = os.getenv("DATABASE_URL")
+# Prefer DIRECT_DATABASE_URL for migrations (recommended for Neon non-pooled connections),
+# falling back to DATABASE_URL for local development.
+database_url = os.getenv("DIRECT_DATABASE_URL") or os.getenv("DATABASE_URL")
 if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+    # Escape '%' as '%%' for Alembic's ConfigParser interpolation
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # Set up loggers
 if config.config_file_name is not None:

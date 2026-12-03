@@ -14,8 +14,9 @@ from app.routers import (
     pickup, admin, notifications, analytics, reports,
 )
 
-# Create all tables (Alembic handles migrations; this is a safety net for first run)
-Base.metadata.create_all(bind=engine)
+# Create all tables in development only (Alembic handles production migrations)
+if settings.app_env.lower() == "development":
+    Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Smart Food Management System API",

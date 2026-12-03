@@ -16,6 +16,8 @@ env/
 
 # Secrets — NEVER commit
 .env
+.env.*
+!.env.example
 
 # Alembic SQLite test DBs
 *.db

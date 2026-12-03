@@ -34,8 +34,16 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
-    if s.app_env.lower() == "production" and s.secret_key == "CHANGE-THIS-IN-PRODUCTION-USE-A-LONG-RANDOM-SECRET":
-        raise RuntimeError("SECRET_KEY must be set to a strong random value when APP_ENV=production.")
+    if s.app_env.lower() == "production":
+        sk = (s.secret_key or "").strip()
+        if (
+            not sk
+            or sk == "CHANGE-THIS-IN-PRODUCTION-USE-A-LONG-RANDOM-SECRET"
+            or len(sk) < 32
+        ):
+            raise RuntimeError(
+                "SECRET_KEY must be set to a strong random value (at least 32 characters) when APP_ENV=production."
+            )
     return s
 
 
