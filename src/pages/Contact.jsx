@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { CheckCircle2, Clock, Mail, MapPin, Phone, Send, User } from 'lucide-react';
 import PageHeader from '../components/common/PageHeader';
 import Card from '../components/common/Card';
 import FormInput, { FormTextArea } from '../components/common/FormInput';
@@ -16,6 +16,7 @@ export default function Contact() {
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   const validate = () => {
     const nextErrors = {};
@@ -70,25 +71,50 @@ export default function Contact() {
       <section className="py-14 sm:py-18 bg-cream">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12">
-            {/* Contact Info Cards */}
+            {/* Developer Profile & Contact Info Card */}
             <div className="space-y-6 lg:col-span-5">
-              <Card className="p-7">
-                <h2 className="font-heading text-xl font-bold text-dark-green">
-                  Contact Information
-                </h2>
-                <p className="mt-2 text-sm text-dark-green/75">
-                  Reach out for platform demonstrations, NGO onboarding inquiries, or academic FYP
-                  collaboration.
-                </p>
+              <Card className="overflow-hidden border border-primary/15 bg-white p-7 shadow-sm">
+                <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left gap-5 pb-6 border-b border-primary/10">
+                  <div className="relative h-24 w-24 shrink-0 rounded-full border-4 border-primary bg-light-green p-0.5 shadow-sm overflow-hidden flex items-center justify-center">
+                    {!avatarError ? (
+                      <img
+                        src="/developer-avatar.jpg"
+                        alt="Muhammad Abubakar Kamboh"
+                        onError={() => setAvatarError(true)}
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center rounded-full bg-light-green text-primary">
+                        <User className="h-10 w-10" />
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center rounded-full bg-light-green px-3 py-1 text-xs font-semibold text-primary">
+                      Project Developer
+                    </span>
+                    <h2 className="mt-2 font-heading text-xl font-bold text-dark-green sm:text-2xl">
+                      Muhammad Abubakar Kamboh
+                    </h2>
+                    <p className="mt-1 text-xs text-dark-green/70">
+                      Smart Food Management System — Final Year Project
+                    </p>
+                  </div>
+                </div>
 
                 <div className="mt-6 space-y-5">
                   <div className="flex items-start gap-3.5">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-light-green text-primary">
                       <Mail className="h-5 w-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-dark-green">Email</p>
-                      <p className="text-sm text-dark-green/75">support@smartfoodsystem.org</p>
+                      <a
+                        href="mailto:smartfoodsystem.contact@gmail.com"
+                        className="text-sm text-primary hover:underline break-all"
+                      >
+                        smartfoodsystem.contact@gmail.com
+                      </a>
                     </div>
                   </div>
 
@@ -98,7 +124,12 @@ export default function Contact() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-dark-green">Phone</p>
-                      <p className="text-sm text-dark-green/75">+92 (300) 000-0000</p>
+                      <a
+                        href="tel:+923174987606"
+                        className="text-sm text-dark-green/80 hover:text-primary"
+                      >
+                        +92 317 4987606
+                      </a>
                     </div>
                   </div>
 
@@ -108,14 +139,14 @@ export default function Contact() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-dark-green">Location</p>
-                      <p className="text-sm text-dark-green/75">
-                        Department of Computer Science, University FYP Lab
+                      <p className="text-sm text-dark-green/80">
+                        Lahore, Punjab, Pakistan
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-dark">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-light-green text-primary">
                       <Clock className="h-5 w-5" />
                     </div>
                     <div>
