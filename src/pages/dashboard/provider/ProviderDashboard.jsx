@@ -146,6 +146,8 @@ export default function ProviderDashboard() {
     contactPerson: user?.full_name || initialProviderProfile.contactPerson,
     email: user?.email || initialProviderProfile.email,
     phone: user?.phone || initialProviderProfile.phone,
+    latitude: '',
+    longitude: '',
   });
   const [loadingData, setLoadingData] = useState(true);
   const [apiError, setApiError] = useState('');
@@ -183,6 +185,8 @@ export default function ProviderDashboard() {
           businessType: provProfile.business_type || prev.businessType,
           address: provProfile.address || prev.address,
           city: provProfile.city || prev.city,
+          latitude: provProfile.latitude != null ? String(provProfile.latitude) : '',
+          longitude: provProfile.longitude != null ? String(provProfile.longitude) : '',
         }));
       }
     } catch (err) {
@@ -372,11 +376,15 @@ export default function ProviderDashboard() {
       return;
     }
     try {
+      const latNum = profile.latitude !== '' ? parseFloat(profile.latitude) : null;
+      const lonNum = profile.longitude !== '' ? parseFloat(profile.longitude) : null;
       await usersApi.updateProviderProfile({
         business_name: profile.businessName.trim(),
         business_type: profile.businessType,
         address: profile.address.trim(),
         city: profile.city?.trim() || null,
+        latitude: Number.isFinite(latNum) ? latNum : null,
+        longitude: Number.isFinite(lonNum) ? lonNum : null,
       });
       setProfileErrors({});
       setProfileSaved(true);
@@ -901,6 +909,58 @@ export default function ProviderDashboard() {
                     value={profile.city}
                     onChange={(e) => setProfile((p) => ({ ...p, city: e.target.value }))}
                   />
+                  <div className="space-y-2 rounded-xl border border-dark-green/10 bg-cream/40 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-dark-green">
+                        Map Coordinates (Optional — enables Food Map marker)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!navigator.geolocation) return;
+                          navigator.geolocation.getCurrentPosition(
+                            (pos) => {
+                              setProfile((p) => ({
+                                ...p,
+                                latitude: pos.coords.latitude.toFixed(6),
+                                longitude: pos.coords.longitude.toFixed(6),
+                              }));
+                            },
+                            () => {
+                              setProfileErrors((prev) => ({
+                                ...prev,
+                                latitude: 'Location access denied. Enter coordinates manually.',
+                              }));
+                            }
+                          );
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-light-green px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+                      >
+                        <Map className="h-3.5 w-3.5" /> Use Current Location
+                      </button>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <FormInput
+                        label="Latitude"
+                        name="latitude"
+                        type="number"
+                        step="any"
+                        placeholder="e.g. 31.5204"
+                        value={profile.latitude}
+                        onChange={(e) => setProfile((p) => ({ ...p, latitude: e.target.value }))}
+                        error={profileErrors.latitude}
+                      />
+                      <FormInput
+                        label="Longitude"
+                        name="longitude"
+                        type="number"
+                        step="any"
+                        placeholder="e.g. 74.3587"
+                        value={profile.longitude}
+                        onChange={(e) => setProfile((p) => ({ ...p, longitude: e.target.value }))}
+                      />
+                    </div>
+                  </div>
                   <Button type="submit" variant="primary">
                     Save Profile Changes
                   </Button>

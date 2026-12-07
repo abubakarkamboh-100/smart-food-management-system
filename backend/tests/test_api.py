@@ -482,6 +482,32 @@ def test_rate_limiter_login():
     reset_rate_limiter()
 
 
+def test_map_data_with_geolocated_ngo_and_provider():
+    prov_tok = _get_token("provider@test.com")
+    ngo_tok = _get_token("ngo@test.com")
+
+    r_prov = client.patch(
+        "/api/users/me/provider-profile",
+        json={"latitude": 31.5204, "longitude": 74.3587},
+        headers={"Authorization": f"Bearer {prov_tok}"},
+    )
+    assert r_prov.status_code == 200
+
+    r_ngo = client.patch(
+        "/api/users/me/ngo-profile",
+        json={"latitude": 31.5300, "longitude": 74.3400, "daily_capacity_meals": 250},
+        headers={"Authorization": f"Bearer {ngo_tok}"},
+    )
+    assert r_ngo.status_code == 200
+
+    r_map = client.get("/api/analytics/map-data", headers={"Authorization": f"Bearer {ngo_tok}"})
+    assert r_map.status_code == 200
+    body = r_map.json()
+    assert len(body["providers"]) >= 1
+    assert len(body["ngos"]) >= 1
+    assert body["ngos"][0]["capacity"] == 250
+
+
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------

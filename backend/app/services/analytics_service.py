@@ -390,7 +390,7 @@ def get_map_data(db: Session) -> Dict[str, Any]:
                 "name": op.org_name,
                 "city": op.city,
                 "address": op.address,
-                "capacity": op.capacity,
+                "capacity": op.daily_capacity_meals,
                 "latitude": float(op.latitude),
                 "longitude": float(op.longitude),
                 "verification_status": op.verification_status.value,

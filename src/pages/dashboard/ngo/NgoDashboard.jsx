@@ -109,7 +109,13 @@ export default function NgoDashboard() {
     contactPerson: user?.full_name || initialNgoProfile.contactPerson,
     email: user?.email || initialNgoProfile.email,
     phone: user?.phone || initialNgoProfile.phone,
+    city: '',
+    dailyCapacityMeals: '',
+    latitude: '',
+    longitude: '',
   });
+  const [profileError, setProfileError] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -143,6 +149,11 @@ export default function NgoDashboard() {
           orgName: ngoProfile.org_name || prev.orgName,
           registrationNo: ngoProfile.registration_no || prev.registrationNo,
           address: ngoProfile.address || prev.address,
+          city: ngoProfile.city || prev.city || '',
+          dailyCapacityMeals:
+            ngoProfile.daily_capacity_meals != null ? String(ngoProfile.daily_capacity_meals) : '',
+          latitude: ngoProfile.latitude != null ? String(ngoProfile.latitude) : '',
+          longitude: ngoProfile.longitude != null ? String(ngoProfile.longitude) : '',
           verificationStatus:
             ngoProfile.verification_status === 'verified'
               ? 'Verified'
@@ -653,13 +664,40 @@ export default function NgoDashboard() {
               <Card>
                 {profileSaved && (
                   <div className="mb-4 rounded-xl bg-light-green p-3 text-sm font-medium text-primary">
-                    NGO profile updated in current session.
+                    NGO profile saved to database successfully.
+                  </div>
+                )}
+                {profileError && (
+                  <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {profileError}
                   </div>
                 )}
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
-                    setProfileSaved(true);
+                    setProfileError('');
+                    setProfileSaved(false);
+                    setSavingProfile(true);
+                    try {
+                      const latNum = profile.latitude !== '' ? parseFloat(profile.latitude) : null;
+                      const lonNum = profile.longitude !== '' ? parseFloat(profile.longitude) : null;
+                      const capNum =
+                        profile.dailyCapacityMeals !== '' ? parseInt(profile.dailyCapacityMeals, 10) : null;
+                      await usersApi.updateNgoProfile({
+                        org_name: profile.orgName.trim(),
+                        registration_no: profile.registrationNo?.trim() || null,
+                        address: profile.address?.trim() || null,
+                        city: profile.city?.trim() || null,
+                        daily_capacity_meals: Number.isFinite(capNum) ? capNum : null,
+                        latitude: Number.isFinite(latNum) ? latNum : null,
+                        longitude: Number.isFinite(lonNum) ? lonNum : null,
+                      });
+                      setProfileSaved(true);
+                    } catch (err) {
+                      setProfileError(err.message || 'Failed to save NGO profile.');
+                    } finally {
+                      setSavingProfile(false);
+                    }
                   }}
                   className="space-y-4"
                 >
@@ -701,14 +739,81 @@ export default function NgoDashboard() {
                       onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))}
                     />
                   </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormInput
+                      label="Organization Address"
+                      name="address"
+                      value={profile.address}
+                      onChange={(e) => setProfile((p) => ({ ...p, address: e.target.value }))}
+                    />
+                    <FormInput
+                      label="City"
+                      name="city"
+                      value={profile.city}
+                      onChange={(e) => setProfile((p) => ({ ...p, city: e.target.value }))}
+                    />
+                  </div>
                   <FormInput
-                    label="Organization Address"
-                    name="address"
-                    value={profile.address}
-                    onChange={(e) => setProfile((p) => ({ ...p, address: e.target.value }))}
+                    label="Daily Meal Capacity"
+                    name="dailyCapacityMeals"
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 200"
+                    value={profile.dailyCapacityMeals}
+                    onChange={(e) =>
+                      setProfile((p) => ({ ...p, dailyCapacityMeals: e.target.value }))
+                    }
                   />
-                  <Button type="submit" variant="primary">
-                    Save NGO Profile
+                  <div className="space-y-2 rounded-xl border border-dark-green/10 bg-cream/40 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-dark-green">
+                        Map Coordinates (Optional — enables Food Map marker)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!navigator.geolocation) return;
+                          navigator.geolocation.getCurrentPosition(
+                            (pos) => {
+                              setProfile((p) => ({
+                                ...p,
+                                latitude: pos.coords.latitude.toFixed(6),
+                                longitude: pos.coords.longitude.toFixed(6),
+                              }));
+                            },
+                            () => {
+                              setProfileError('Location access denied. Enter coordinates manually.');
+                            }
+                          );
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-light-green px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+                      >
+                        <Map className="h-3.5 w-3.5" /> Use Current Location
+                      </button>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <FormInput
+                        label="Latitude"
+                        name="latitude"
+                        type="number"
+                        step="any"
+                        placeholder="e.g. 31.5204"
+                        value={profile.latitude}
+                        onChange={(e) => setProfile((p) => ({ ...p, latitude: e.target.value }))}
+                      />
+                      <FormInput
+                        label="Longitude"
+                        name="longitude"
+                        type="number"
+                        step="any"
+                        placeholder="e.g. 74.3587"
+                        value={profile.longitude}
+                        onChange={(e) => setProfile((p) => ({ ...p, longitude: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit" variant="primary" disabled={savingProfile}>
+                    {savingProfile ? 'Saving…' : 'Save NGO Profile'}
                   </Button>
                 </form>
               </Card>
