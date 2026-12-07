@@ -508,6 +508,35 @@ def test_map_data_with_geolocated_ngo_and_provider():
     assert body["ngos"][0]["capacity"] == 250
 
 
+def test_admin_list_food_with_items():
+    from datetime import datetime, timedelta, timezone
+    prov_tok = _get_token("provider@test.com")
+    now = datetime.now(timezone.utc)
+    r_food = client.post(
+        "/api/food/",
+        json={
+            "name": "Admin Audit Rice",
+            "category": "Prepared Meals",
+            "quantity": 12,
+            "unit": "kg",
+            "preparation_datetime": (now - timedelta(hours=1)).isoformat(),
+            "expiry_datetime": (now + timedelta(hours=10)).isoformat(),
+            "storage_condition": "Hot",
+            "pickup_location": "Lahore",
+        },
+        headers={"Authorization": f"Bearer {prov_tok}"},
+    )
+    assert r_food.status_code == 201
+
+    adm_tok = _create_admin_and_token()
+    r_list = client.get("/api/admin/food", headers={"Authorization": f"Bearer {adm_tok}"})
+    assert r_list.status_code == 200
+    items = r_list.json()
+    assert isinstance(items, list)
+    assert len(items) >= 1
+    assert any(item["name"] == "Admin Audit Rice" for item in items)
+
+
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------

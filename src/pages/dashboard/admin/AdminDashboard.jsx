@@ -57,12 +57,14 @@ export default function AdminDashboard() {
   const [serverStats, setServerStats] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
   const [apiError, setApiError] = useState('');
+  const [statsFailed, setStatsFailed] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoadingData(true);
     setApiError('');
+    setStatsFailed(false);
     try {
-      const [statsRes, usersRes, verRes, foodRes, compRes] = await Promise.all([
+      const results = await Promise.allSettled([
         adminApi.stats(),
         adminApi.users(),
         adminApi.pendingOrgVerifications(),
@@ -70,11 +72,26 @@ export default function AdminDashboard() {
         adminApi.complaints(),
       ]);
 
-      if (statsRes) setServerStats(statsRes);
+      const labels = ['Platform Stats', 'Users', 'Verifications', 'Food Management', 'Complaints'];
+      const errors = [];
+      results.forEach((res, idx) => {
+        if (res.status === 'rejected') {
+          errors.push(`${labels[idx]}: ${res.reason?.message || 'Failed to fetch'}`);
+        }
+      });
 
-      if (Array.isArray(usersRes)) {
+      const [statsResult, usersResult, verResult, foodResult, compResult] = results;
+
+      if (statsResult.status === 'fulfilled' && statsResult.value) {
+        setServerStats(statsResult.value);
+      } else if (statsResult.status === 'rejected') {
+        setServerStats(null);
+        setStatsFailed(true);
+      }
+
+      if (usersResult.status === 'fulfilled' && Array.isArray(usersResult.value)) {
         setUsers(
-          usersRes.map((u) => ({
+          usersResult.value.map((u) => ({
             id: u.id,
             name: u.full_name,
             organization: u.role === 'admin' ? 'Platform Admin' : u.full_name,
@@ -86,9 +103,9 @@ export default function AdminDashboard() {
         );
       }
 
-      if (Array.isArray(verRes)) {
+      if (verResult.status === 'fulfilled' && Array.isArray(verResult.value)) {
         setVerifications(
-          verRes.map((v) => ({
+          verResult.value.map((v) => ({
             id: v.id,
             name: v.org_name,
             type: 'NGO / Charity',
@@ -104,9 +121,9 @@ export default function AdminDashboard() {
         );
       }
 
-      if (Array.isArray(foodRes)) {
+      if (foodResult.status === 'fulfilled' && Array.isArray(foodResult.value)) {
         setFoodListings(
-          foodRes.map((f) => ({
+          foodResult.value.map((f) => ({
             id: f.id,
             name: f.name,
             provider: `Provider #${f.provider_id}`,
@@ -118,9 +135,9 @@ export default function AdminDashboard() {
         );
       }
 
-      if (Array.isArray(compRes)) {
+      if (compResult.status === 'fulfilled' && Array.isArray(compResult.value)) {
         setComplaints(
-          compRes.map((c) => ({
+          compResult.value.map((c) => ({
             id: c.id,
             subject: c.subject,
             reporter: `User #${c.reporter_id}`,
@@ -135,8 +152,10 @@ export default function AdminDashboard() {
           }))
         );
       }
-    } catch (err) {
-      setApiError(err.message || 'Failed to load admin dashboard data.');
+
+      if (errors.length > 0) {
+        setApiError(errors.join(' | '));
+      }
     } finally {
       setLoadingData(false);
     }
@@ -162,15 +181,15 @@ export default function AdminDashboard() {
 
   const stats = useMemo(
     () => ({
-      totalUsers: serverStats?.total_users ?? users.length,
-      providers: serverStats?.food_providers ?? users.filter((u) => u.role === 'Food Provider').length,
-      ngos: serverStats?.ngos ?? users.filter((u) => u.role === 'NGO').length,
-      volunteers: serverStats?.volunteers ?? users.filter((u) => u.role === 'Volunteer').length,
-      activeListings: serverStats?.active_food_listings ?? foodListings.filter((f) => f.status !== 'Expired').length,
-      completedDonations: serverStats?.completed_donations ?? 0,
-      pendingVerifications: serverStats?.pending_verifications ?? verifications.filter((v) => v.status === 'Pending').length,
+      totalUsers: serverStats?.total_users ?? (statsFailed ? '—' : users.length),
+      providers: serverStats?.food_providers ?? (statsFailed ? '—' : users.filter((u) => u.role === 'Food Provider').length),
+      ngos: serverStats?.ngos ?? (statsFailed ? '—' : users.filter((u) => u.role === 'NGO').length),
+      volunteers: serverStats?.volunteers ?? (statsFailed ? '—' : users.filter((u) => u.role === 'Volunteer').length),
+      activeListings: serverStats?.active_food_listings ?? (statsFailed ? '—' : foodListings.filter((f) => f.status !== 'Expired').length),
+      completedDonations: serverStats?.completed_donations ?? (statsFailed ? '—' : 0),
+      pendingVerifications: serverStats?.pending_verifications ?? (statsFailed ? '—' : verifications.filter((v) => v.status === 'Pending').length),
     }),
-    [serverStats, users, foodListings, verifications]
+    [serverStats, statsFailed, users, foodListings, verifications]
   );
 
   const filteredUsers = useMemo(() => {

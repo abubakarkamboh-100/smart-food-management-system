@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.models import AuditLog, Complaint, ComplaintStatus, DonationRequest, DonationStatus, FoodItem, FoodStatus, OrganizationProfile, User, UserRole, VerificationStatus, DonorProfile
-from app.schemas.schemas import AdminStatsResponse, AdminUserUpdate, ComplaintResponse, ComplaintUpdate, UserPublicResponse, VerificationDecision
+from app.schemas.schemas import AdminStatsResponse, AdminUserUpdate, ComplaintResponse, ComplaintUpdate, FoodItemResponse, UserPublicResponse, VerificationDecision
 from app.utils.dependencies import require_admin
 
 router = APIRouter()
@@ -130,12 +130,11 @@ def decide_donor_verification(
 # Food management
 # ---------------------------------------------------------------------------
 
-@router.get("/food", response_model=List)
+@router.get("/food", response_model=List[FoodItemResponse])
 def admin_list_food(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    from app.schemas.schemas import FoodItemResponse
     return db.query(FoodItem).order_by(FoodItem.expiry_datetime.asc()).all()
 
 
