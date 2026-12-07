@@ -13,12 +13,32 @@ import DashboardStatusBanner from '../dashboard/DashboardStatusBanner';
 import Card from './Card';
 
 const COLORS = ['#176B45', '#F29D38', '#24332C', '#3D9970', '#E9892A', '#6BAF8A'];
+const DONATED_COLORS = ['#176B45', '#2E8B57', '#3D9970', '#0F5132'];
+const DISTRIBUTED_COLORS = ['#F29D38', '#E9892A', '#D97706', '#B45309'];
 const PERIODS = [
   { label: 'All Time', value: 'all' },
   { label: 'Weekly', value: 'weekly' },
   { label: 'Monthly', value: 'monthly' },
   { label: 'Yearly', value: 'yearly' },
 ];
+
+function CategoryTooltip({ active, payload }) {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0]?.payload;
+  if (!item) return null;
+  const unitParts = Array.isArray(item.by_unit)
+    ? item.by_unit.map((u) => `${u.quantity} ${u.unit}`).join(', ')
+    : '';
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 shadow-sm text-xs">
+      <p className="font-semibold text-gray-800">{item.category}</p>
+      <p className="text-green-700">
+        {item.donations} donation{item.donations === 1 ? '' : 's'}
+      </p>
+      {unitParts && <p className="text-gray-600 mt-0.5">{unitParts}</p>}
+    </div>
+  );
+}
 
 export default function ImpactDashboard({ compact = false }) {
   const [data, setData] = useState(null);
@@ -55,6 +75,25 @@ export default function ImpactDashboard({ compact = false }) {
 
   const monthly = data?.monthly_impact || [];
   const catDist = data?.category_distribution || [];
+  const units = data?.units?.length
+    ? data.units
+    : Array.from(
+        new Set(
+          monthly.flatMap((m) => [
+            ...Object.keys(m.donated_by_unit || {}),
+            ...Object.keys(m.distributed_by_unit || {}),
+          ]),
+        ),
+      ).sort();
+
+  const monthlyChartData = monthly.map((m) => {
+    const row = { month: m.month };
+    units.forEach((u) => {
+      row[`donated_${u}`] = m.donated_by_unit?.[u] ?? 0;
+      row[`distributed_${u}`] = m.distributed_by_unit?.[u] ?? 0;
+    });
+    return row;
+  });
 
   return (
     <div className="space-y-6">
@@ -89,14 +128,34 @@ export default function ImpactDashboard({ compact = false }) {
                 <Package className="w-5 h-5 text-green-700" />
                 <span className="text-xs text-gray-500 font-medium uppercase tracking-wide">Food Donated</span>
               </div>
-              <p className="text-2xl font-bold text-green-700">{data.total_food_donated_quantity} <span className="text-sm font-normal text-gray-500">kg</span></p>
+              {Array.isArray(data.donated_by_unit) && data.donated_by_unit.length > 0 ? (
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  {data.donated_by_unit.map((u) => (
+                    <span key={u.unit} className="text-xl font-bold text-green-700">
+                      {u.quantity} <span className="text-sm font-normal text-gray-500">{u.unit}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-2xl font-bold text-green-700">{data.total_food_donated_quantity} <span className="text-sm font-normal text-gray-500">units</span></p>
+              )}
             </div>
             <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
               <div className="flex items-center gap-2 mb-2">
                 <Truck className="w-5 h-5 text-orange-600" />
                 <span className="text-xs text-gray-500 font-medium uppercase tracking-wide">Food Distributed</span>
               </div>
-              <p className="text-2xl font-bold text-orange-600">{data.total_food_distributed_quantity} <span className="text-sm font-normal text-gray-500">kg</span></p>
+              {Array.isArray(data.distributed_by_unit) && data.distributed_by_unit.length > 0 ? (
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  {data.distributed_by_unit.map((u) => (
+                    <span key={u.unit} className="text-xl font-bold text-orange-600">
+                      {u.quantity} <span className="text-sm font-normal text-gray-500">{u.unit}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-2xl font-bold text-orange-600">{data.total_food_distributed_quantity} <span className="text-sm font-normal text-gray-500">units</span></p>
+              )}
             </div>
             <div className="bg-green-50 rounded-xl p-4 border border-green-100">
               <div className="flex items-center gap-2 mb-2">
@@ -134,18 +193,38 @@ export default function ImpactDashboard({ compact = false }) {
           </div>
 
           {/* Monthly Impact Chart */}
-          {!compact && monthly.length > 0 && (
+          {!compact && monthlyChartData.length > 0 && units.length > 0 && (
             <Card>
               <h3 className="font-semibold text-gray-800 mb-4">Monthly Donation Impact</h3>
               <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={monthly} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                <BarChart data={monthlyChartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E9F5EC" />
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => [`${v} kg`]} />
+                  <Tooltip
+                    formatter={(value, name) => {
+                      const match = typeof name === 'string' ? name.match(/\(([^)]+)\)$/) : null;
+                      const unit = match ? match[1] : '';
+                      return [unit ? `${value} ${unit}` : value, name];
+                    }}
+                  />
                   <Legend />
-                  <Bar dataKey="donated_quantity" name="Donated (kg)" fill="#176B45" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="distributed_quantity" name="Distributed (kg)" fill="#F29D38" radius={[4, 4, 0, 0]} />
+                  {units.flatMap((u, idx) => [
+                    <Bar
+                      key={`donated_${u}`}
+                      dataKey={`donated_${u}`}
+                      name={`Donated (${u})`}
+                      fill={DONATED_COLORS[idx % DONATED_COLORS.length]}
+                      radius={[4, 4, 0, 0]}
+                    />,
+                    <Bar
+                      key={`distributed_${u}`}
+                      dataKey={`distributed_${u}`}
+                      name={`Distributed (${u})`}
+                      fill={DISTRIBUTED_COLORS[idx % DISTRIBUTED_COLORS.length]}
+                      radius={[4, 4, 0, 0]}
+                    />,
+                  ])}
                 </BarChart>
               </ResponsiveContainer>
             </Card>
@@ -154,16 +233,39 @@ export default function ImpactDashboard({ compact = false }) {
           {/* Category Distribution */}
           {!compact && catDist.length > 0 && (
             <Card>
-              <h3 className="font-semibold text-gray-800 mb-4">Impact by Food Category</h3>
+              <h3 className="font-semibold text-gray-800 mb-4">Impact by Food Category (Donations)</h3>
               <ResponsiveContainer width="100%" height={200}>
                 <PieChart>
-                  <Pie data={catDist} dataKey="quantity" nameKey="category" cx="50%" cy="50%" outerRadius={80} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                  <Pie
+                    data={catDist}
+                    dataKey="donations"
+                    nameKey="category"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    labelLine={false}
+                  >
                     {catDist.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
-                  <Tooltip formatter={(v) => [`${v} kg`, 'Quantity']} />
+                  <Tooltip content={<CategoryTooltip />} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
+              <div className="mt-4 space-y-1.5 border-t border-gray-100 pt-3">
+                {catDist.map((cat) => (
+                  <div key={cat.category} className="flex flex-wrap items-center justify-between text-xs text-gray-600 gap-2">
+                    <span className="font-medium text-gray-800">
+                      {cat.category} ({cat.donations} donation{cat.donations === 1 ? '' : 's'})
+                    </span>
+                    <span className="text-gray-600">
+                      {Array.isArray(cat.by_unit) && cat.by_unit.length > 0
+                        ? cat.by_unit.map((u) => `${u.quantity} ${u.unit}`).join(' · ')
+                        : '—'}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </Card>
           )}
 

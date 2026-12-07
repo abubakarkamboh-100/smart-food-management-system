@@ -624,6 +624,70 @@ def test_delivery_completion_updates_donation_request_status():
         db2.close()
 
 
+def test_impact_completed_donations_excludes_approved():
+    adm_tok = _create_admin_and_token()
+    res = client.get("/api/analytics/impact", headers={"Authorization": f"Bearer {adm_tok}"})
+    assert res.status_code == 200
+    body = res.json()
+    # From test_delivery_completion_updates_donation_request_status: 1 completed, 1 approved (10 + 5 = 15 kg)
+    assert body["completed_donations"] == 1
+    assert body["completed_deliveries"] == 1
+    assert body["ngos_supported"] == 1
+    assert any(u["unit"] == "kg" and u["quantity"] == 15.0 for u in body["donated_by_unit"])
+
+
+def test_impact_groups_mixed_units_without_combining():
+    from app.models.models import (
+        DonationRequest, DonationStatus, OrganizationProfile, SurplusFood, User,
+    )
+
+    db = TestingSessionLocal()
+    try:
+        ngo = db.query(User).filter(User.email == "ngo@test.com").first()
+        org = db.query(OrganizationProfile).filter(OrganizationProfile.user_id == ngo.id).first()
+        sf = db.query(SurplusFood).first()
+        dr_boxes = DonationRequest(
+            surplus_food_id=sf.id,
+            requester_id=ngo.id,
+            ngo_org_id=org.id,
+            requested_quantity=5,
+            unit="boxes",
+            status=DonationStatus.approved,
+        )
+        dr_packs = DonationRequest(
+            surplus_food_id=sf.id,
+            requester_id=ngo.id,
+            ngo_org_id=org.id,
+            requested_quantity=10,
+            unit="packs",
+            status=DonationStatus.completed,
+        )
+        db.add_all([dr_boxes, dr_packs])
+        db.commit()
+    finally:
+        db.close()
+
+    adm_tok = _create_admin_and_token()
+    res = client.get("/api/analytics/impact", headers={"Authorization": f"Bearer {adm_tok}"})
+    assert res.status_code == 200
+    body = res.json()
+
+    assert "boxes" in body["units"]
+    assert "packs" in body["units"]
+    assert any(u == {"unit": "boxes", "quantity": 5.0} for u in body["donated_by_unit"])
+    assert any(u == {"unit": "packs", "quantity": 10.0} for u in body["donated_by_unit"])
+
+    assert len(body["monthly_impact"]) >= 1
+    month_row = body["monthly_impact"][-1]
+    assert month_row["donated_by_unit"]["boxes"] == 5.0
+    assert month_row["donated_by_unit"]["packs"] == 10.0
+
+    assert len(body["category_distribution"]) >= 1
+    all_cat_units = [u for c in body["category_distribution"] for u in c["by_unit"]]
+    assert any(u == {"unit": "boxes", "quantity": 5.0} for u in all_cat_units)
+    assert any(u == {"unit": "packs", "quantity": 10.0} for u in all_cat_units)
+
+
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------

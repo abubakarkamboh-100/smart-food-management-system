@@ -290,6 +290,7 @@ def get_food_impact(
         all_reqs = [r for r in all_reqs if r.requester_id == user.id]
 
     req_ids = {r.id for r in all_reqs}
+    completed_reqs = [r for r in all_reqs if r.status == DonationStatus.completed]
     approved_or_completed = [r for r in all_reqs if r.status in (DonationStatus.approved, DonationStatus.completed)]
 
     delivered_tasks = []
@@ -300,6 +301,11 @@ def get_food_impact(
                 delivered_tasks.append((t, sched))
 
     total_donated_qty = round(sum(float(r.requested_quantity or 0) for r in approved_or_completed), 2)
+    donated_units_map: Dict[str, float] = defaultdict(float)
+    for r in approved_or_completed:
+        u = (r.unit or "units").strip()
+        donated_units_map[u] += float(r.requested_quantity or 0)
+
     reqs_by_id = {r.id: r for r in db.query(DonationRequest).all()}
     total_distributed_qty = round(
         sum(
@@ -309,39 +315,75 @@ def get_food_impact(
         ),
         2,
     )
+    distributed_units_map: Dict[str, float] = defaultdict(float)
+    for _, sched in delivered_tasks:
+        dr = reqs_by_id.get(sched.donation_request_id)
+        if dr:
+            u = (dr.unit or "units").strip()
+            distributed_units_map[u] += float(dr.requested_quantity or 0)
+
     ngos_supported = len({r.requester_id for r in approved_or_completed})
 
     # Category impact
-    cat_map: Dict[str, Dict[str, Any]] = defaultdict(lambda: {"category": "", "donations": 0, "quantity": 0.0})
+    cat_map: Dict[str, Dict[str, Any]] = defaultdict(
+        lambda: {"category": "", "donations": 0, "quantity": 0.0, "units": defaultdict(float)}
+    )
     for r in approved_or_completed:
         sf = surplus_by_id.get(r.surplus_food_id)
         fi = food_by_id.get(sf.food_item_id) if sf else None
         cat = fi.category.value if (fi and hasattr(fi.category, "value")) else "Other"
+        u = (r.unit or "units").strip()
+        qty = float(r.requested_quantity or 0)
         cat_map[cat]["category"] = cat
         cat_map[cat]["donations"] += 1
-        cat_map[cat]["quantity"] += float(r.requested_quantity or 0)
+        cat_map[cat]["quantity"] += qty
+        cat_map[cat]["units"][u] += qty
 
     # Monthly impact
     monthly_map: Dict[str, Dict[str, Any]] = defaultdict(
-        lambda: {"month": "", "donated_quantity": 0.0, "distributed_quantity": 0.0, "completed_donations": 0}
+        lambda: {
+            "month": "",
+            "donated_quantity": 0.0,
+            "distributed_quantity": 0.0,
+            "completed_donations": 0,
+            "donated_by_unit": defaultdict(float),
+            "distributed_by_unit": defaultdict(float),
+        }
     )
+    all_units = set(donated_units_map.keys()) | set(distributed_units_map.keys())
     for r in approved_or_completed:
         m = _bucket_label(r.created_at, "monthly")
+        u = (r.unit or "units").strip()
+        qty = float(r.requested_quantity or 0)
+        all_units.add(u)
         monthly_map[m]["month"] = m
-        monthly_map[m]["donated_quantity"] += float(r.requested_quantity or 0)
-        monthly_map[m]["completed_donations"] += 1
+        monthly_map[m]["donated_quantity"] += qty
+        monthly_map[m]["donated_by_unit"][u] += qty
+        if r.status == DonationStatus.completed:
+            monthly_map[m]["completed_donations"] += 1
     for t, sched in delivered_tasks:
         m = _bucket_label(t.delivered_at or t.created_at, "monthly")
         monthly_map[m]["month"] = m
         dr = reqs_by_id.get(sched.donation_request_id)
         if dr:
-            monthly_map[m]["distributed_quantity"] += float(dr.requested_quantity or 0)
+            u = (dr.unit or "units").strip()
+            qty = float(dr.requested_quantity or 0)
+            all_units.add(u)
+            monthly_map[m]["distributed_quantity"] += qty
+            monthly_map[m]["distributed_by_unit"][u] += qty
 
     return {
         "period": period,
+        "units": sorted(all_units),
         "total_food_donated_quantity": total_donated_qty,
         "total_food_distributed_quantity": total_distributed_qty,
-        "completed_donations": len(approved_or_completed),
+        "donated_by_unit": [
+            {"unit": u, "quantity": round(q, 2)} for u, q in sorted(donated_units_map.items())
+        ],
+        "distributed_by_unit": [
+            {"unit": u, "quantity": round(q, 2)} for u, q in sorted(distributed_units_map.items())
+        ],
+        "completed_donations": len(completed_reqs),
         "ngos_supported": ngos_supported,
         "completed_deliveries": len(delivered_tasks),
         "people_served": None,
@@ -350,14 +392,27 @@ def get_food_impact(
             "impact figures reflect verified database quantities and completed deliveries only."
         ),
         "category_distribution": [
-            {"category": k, "donations": v["donations"], "quantity": round(v["quantity"], 2)}
-            for k, v in sorted(cat_map.items(), key=lambda x: x[1]["quantity"], reverse=True)
+            {
+                "category": k,
+                "donations": v["donations"],
+                "quantity": round(v["quantity"], 2),
+                "by_unit": [
+                    {"unit": u, "quantity": round(q, 2)} for u, q in sorted(v["units"].items())
+                ],
+            }
+            for k, v in sorted(cat_map.items(), key=lambda x: x[1]["donations"], reverse=True)
         ],
         "monthly_impact": [
             {
                 "month": k,
                 "donated_quantity": round(v["donated_quantity"], 2),
                 "distributed_quantity": round(v["distributed_quantity"], 2),
+                "donated_by_unit": {
+                    u: round(q, 2) for u, q in sorted(v["donated_by_unit"].items())
+                },
+                "distributed_by_unit": {
+                    u: round(q, 2) for u, q in sorted(v["distributed_by_unit"].items())
+                },
                 "completed_donations": v["completed_donations"],
             }
             for k, v in sorted(monthly_map.items())
