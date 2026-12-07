@@ -78,10 +78,10 @@ export default function Contact() {
                   <div className="relative h-24 w-24 shrink-0 rounded-full border-4 border-primary bg-light-green p-0.5 shadow-sm overflow-hidden flex items-center justify-center">
                     {!avatarError ? (
                       <img
-                        src="/developer-avatar.jpg"
+                        src="/developer-avatar.png"
                         alt="Muhammad Abubakar Kamboh"
                         onError={() => setAvatarError(true)}
-                        className="h-full w-full rounded-full object-cover"
+                        className="h-full w-full rounded-full object-cover object-center"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center rounded-full bg-light-green text-primary">

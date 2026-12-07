@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Leaf, Mail, MapPin, Phone } from 'lucide-react';
+import { Leaf, Mail, MapPin, Phone, User } from 'lucide-react';
 
 export default function Footer() {
   return (
@@ -90,16 +90,30 @@ export default function Footer() {
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-white/75">
               <li className="flex items-start gap-2.5">
+                <User className="h-4 w-4 shrink-0 text-accent mt-0.5" />
+                <span className="font-medium text-white">Muhammad Abubakar Kamboh</span>
+              </li>
+              <li className="flex items-start gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-accent mt-0.5" />
-                <span>support@smartfoodsystem.org</span>
+                <a
+                  href="mailto:smartfoodsystem.contact@gmail.com"
+                  className="hover:text-accent transition-colors break-all"
+                >
+                  smartfoodsystem.contact@gmail.com
+                </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-accent mt-0.5" />
-                <span>+92 (300) 000-0000</span>
+                <a
+                  href="tel:+923174987606"
+                  className="hover:text-accent transition-colors"
+                >
+                  +92 317 4987606
+                </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 shrink-0 text-accent mt-0.5" />
-                <span>University FYP Innovation Lab, Pakistan</span>
+                <span>Lahore, Punjab, Pakistan</span>
               </li>
             </ul>
           </div>
