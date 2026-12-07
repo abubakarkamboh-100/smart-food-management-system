@@ -121,7 +121,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-white/60 sm:flex-row">
           <p>
-            © {new Date().getFullYear()} Smart Food Management System. Final Year Project (Part 1).
+            © {new Date().getFullYear()} Smart Food Management System.
           </p>
           <p>Built with React, Tailwind CSS, and React Router.</p>
         </div>
