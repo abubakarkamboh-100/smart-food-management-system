@@ -6,24 +6,24 @@
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
-// ─── Token helpers ────────────────────────────────────────────────────────────
+// ─── Token helpers (per-tab session isolation via sessionStorage) ────────────
 export const tokenStorage = {
-  get: () => localStorage.getItem('sfms_token'),
-  set: (token) => localStorage.setItem('sfms_token', token),
-  remove: () => localStorage.removeItem('sfms_token'),
+  get: () => sessionStorage.getItem('sfms_token'),
+  set: (token) => sessionStorage.setItem('sfms_token', token),
+  remove: () => sessionStorage.removeItem('sfms_token'),
 };
 
 export const userStorage = {
   get: () => {
     try {
-      const raw = localStorage.getItem('sfms_user');
+      const raw = sessionStorage.getItem('sfms_user');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
     }
   },
-  set: (user) => localStorage.setItem('sfms_user', JSON.stringify(user)),
-  remove: () => localStorage.removeItem('sfms_user'),
+  set: (user) => sessionStorage.setItem('sfms_user', JSON.stringify(user)),
+  remove: () => sessionStorage.removeItem('sfms_user'),
 };
 
 // ─── Core fetch wrapper ───────────────────────────────────────────────────────
