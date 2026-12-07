@@ -537,6 +537,93 @@ def test_admin_list_food_with_items():
     assert any(item["name"] == "Admin Audit Rice" for item in items)
 
 
+def test_delivery_completion_updates_donation_request_status():
+    from datetime import datetime, timedelta, timezone
+    from app.models.models import (
+        DonationRequest, DonationStatus, FoodCategory, FoodItem, FoodStatus,
+        OrganizationProfile, PickupSchedule, DeliveryTask, DeliveryStatus,
+        SurplusFood, User, VerificationStatus,
+    )
+
+    db = TestingSessionLocal()
+    try:
+        provider = db.query(User).filter(User.email == "provider@test.com").first()
+        ngo = db.query(User).filter(User.email == "ngo@test.com").first()
+        org = db.query(OrganizationProfile).filter(OrganizationProfile.user_id == ngo.id).first()
+        org.verification_status = VerificationStatus.verified
+        now = datetime.now(timezone.utc)
+
+        fi = FoodItem(
+            provider_id=provider.id,
+            name="Delivery Sync Meals",
+            category=FoodCategory.prepared_meals,
+            quantity=30,
+            unit="kg",
+            preparation_datetime=now - timedelta(hours=1),
+            expiry_datetime=now + timedelta(hours=12),
+        )
+        db.add(fi)
+        db.flush()
+
+        sf = SurplusFood(food_item_id=fi.id, surplus_quantity=20, unit="kg", is_active=True)
+        db.add(sf)
+        db.flush()
+
+        dr_linked = DonationRequest(
+            surplus_food_id=sf.id,
+            requester_id=ngo.id,
+            ngo_org_id=org.id,
+            requested_quantity=10,
+            unit="kg",
+            status=DonationStatus.approved,
+        )
+        dr_unrelated = DonationRequest(
+            surplus_food_id=sf.id,
+            requester_id=ngo.id,
+            ngo_org_id=org.id,
+            requested_quantity=5,
+            unit="kg",
+            status=DonationStatus.approved,
+        )
+        db.add_all([dr_linked, dr_unrelated])
+        db.flush()
+
+        sched = PickupSchedule(
+            donation_request_id=dr_linked.id,
+            scheduled_at=now + timedelta(hours=2),
+            pickup_address="Lahore Center",
+        )
+        db.add(sched)
+        db.flush()
+
+        task = DeliveryTask(pickup_schedule_id=sched.id, status=DeliveryStatus.available)
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        task_id = task.id
+        linked_id = dr_linked.id
+        unrelated_id = dr_unrelated.id
+    finally:
+        db.close()
+
+    vol_tok = _get_token("volunteer@test.com")
+    headers = {"Authorization": f"Bearer {vol_tok}"}
+
+    assert client.post(f"/api/pickup/tasks/{task_id}/accept", headers=headers).status_code == 200
+    assert client.patch(f"/api/pickup/tasks/{task_id}/status", json={"status": "picked_up"}, headers=headers).status_code == 200
+    assert client.patch(f"/api/pickup/tasks/{task_id}/status", json={"status": "in_transit"}, headers=headers).status_code == 200
+    r_del = client.patch(f"/api/pickup/tasks/{task_id}/status", json={"status": "delivered"}, headers=headers)
+    assert r_del.status_code == 200
+    assert r_del.json()["status"] == "delivered"
+
+    db2 = TestingSessionLocal()
+    try:
+        assert db2.query(DonationRequest).filter(DonationRequest.id == linked_id).first().status == DonationStatus.completed
+        assert db2.query(DonationRequest).filter(DonationRequest.id == unrelated_id).first().status == DonationStatus.approved
+    finally:
+        db2.close()
+
+
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------

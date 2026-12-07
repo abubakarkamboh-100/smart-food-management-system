@@ -171,6 +171,8 @@ def update_task_status(
     sched = db.query(PickupSchedule).filter(PickupSchedule.id == task.pickup_schedule_id).first()
     dr = db.query(DonationRequest).filter(DonationRequest.id == sched.donation_request_id).first() if sched else None
     if dr:
+        if new_status == DeliveryStatus.delivered and dr.status == DonationStatus.approved:
+            dr.status = DonationStatus.completed
         from app.services.notification_service import notify_user
         notify_user(
             db,
