@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, Leaf, LogOut, LayoutDashboard } from 'lucide-react';
+import { Menu, X, LogOut, LayoutDashboard } from 'lucide-react';
+import BrandLogo from '../common/BrandLogo';
 import Button from '../common/Button';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -24,19 +25,12 @@ export default function Navbar() {
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 group"
+          className="flex items-center group"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-            <Leaf className="h-5 w-5" />
-          </div>
-          <div className="leading-tight">
-            <span className="block font-heading text-base font-bold text-dark-green sm:text-lg">
-              Smart Food
-            </span>
-            <span className="block text-[11px] font-medium tracking-wide text-primary">
-              Management System
-            </span>
-          </div>
+          <BrandLogo
+            variant="full"
+            className="h-9 sm:h-10 w-auto transition-transform duration-200 group-hover:scale-[1.02]"
+          />
         </Link>
 
         {/* Desktop Links */}

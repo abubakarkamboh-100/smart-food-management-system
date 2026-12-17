@@ -1,11 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
-  Clock,
-  PackageCheck,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
 } from 'lucide-react';
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
@@ -22,142 +20,100 @@ import {
 
 export default function Home() {
   const latestListings = demoFoodListings.slice(0, 3);
+  const videoRef = useRef(null);
+  const [videoError, setVideoError] = useState(false);
+
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl || videoError) return;
+    videoEl.muted = true;
+    const playPromise = videoEl.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+  }, [videoError]);
 
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-cream pt-12 pb-16 sm:pt-16 sm:pb-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-[#12291E] pt-12 pb-16 sm:pt-16 sm:pb-24">
+        {/* Static fallback background (shown only if video playback fails) */}
+        {videoError && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[#12291E] bg-cover bg-center"
+            style={{ backgroundImage: "url('/videos/hero-forest-fallback.svg')" }}
+          />
+        )}
+
+        {/* Live Looping Video Wallpaper */}
+        {!videoError && (
+          <video
+            ref={videoRef}
+            src="/videos/hero-nature-wallpaper.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            aria-hidden="true"
+            onError={() => setVideoError(true)}
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+        )}
+
+        {/* Dark Emerald Gradient Overlay for Text Readability */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#0C1F16]/75 via-[#112A1E]/55 to-[#0C1F16]/40"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0C1F16]/45 via-transparent to-[#0C1F16]/25"
+        />
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Hero Copy */}
             <div className="lg:col-span-6 animate-fade-in-up">
-              <span className="inline-flex items-center gap-2 rounded-full bg-light-green px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary border border-primary/15">
-                <Sparkles className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-100 border border-white/25 backdrop-blur-sm">
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
                 Manage Smartly. Distribute Efficiently.
               </span>
 
-              <h1 className="mt-5 font-heading text-4xl font-bold tracking-tight text-dark-green sm:text-5xl lg:text-[3.25rem] lg:leading-[1.15]">
+              <h1 className="mt-5 font-heading text-4xl font-bold tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-[3.25rem] lg:leading-[1.15]">
                 Manage Your Food Resources Smarter.
               </h1>
 
-              <p className="mt-5 text-base text-dark-green/80 sm:text-lg leading-relaxed">
+              <p className="mt-5 text-base text-emerald-50/90 sm:text-lg leading-relaxed">
                 A unified platform for real-time food inventory management, proactive expiry
                 tracking, surplus food identification, and efficient distribution to verified NGOs
                 and communities.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Button variant="primary" size="lg" to="/register">
+                <Button variant="primary" size="lg" to="/register" className="ring-1 ring-white/20 shadow-lg">
                   Get Started
                   <ArrowRight className="h-4 w-4" />
                 </Button>
-                <Button variant="outline" size="lg" to="/how-it-works">
+                <Button variant="outline" size="lg" to="/how-it-works" className="bg-white/95 hover:bg-white shadow-lg">
                   Explore Platform
                 </Button>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-dark-green/70">
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-emerald-50/90">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  <CheckCircle2 className="h-4 w-4 text-accent" />
                   Expiry Monitoring
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  <CheckCircle2 className="h-4 w-4 text-accent" />
                   Surplus Matching
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  <CheckCircle2 className="h-4 w-4 text-accent" />
                   Verified Handoffs
                 </span>
-              </div>
-            </div>
-
-            {/* Hero Visual / Dashboard Preview */}
-            <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-dark-green/10 bg-white p-5 sm:p-6 shadow-card">
-                <div className="flex items-center justify-between border-b border-dark-green/10 pb-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                      Platform Preview
-                    </p>
-                    <h2 className="font-heading text-lg font-bold text-dark-green">
-                      Inventory & Surplus Monitor
-                    </h2>
-                  </div>
-                  <span className="rounded-full bg-light-green px-3 py-1 text-xs font-semibold text-primary">
-                    Live Overview UI
-                  </span>
-                </div>
-
-                {/* Mini KPI row */}
-                <div className="mt-5 grid grid-cols-3 gap-3">
-                  <div className="rounded-xl bg-light-green/70 p-3.5">
-                    <p className="text-xs text-dark-green/70">Active Batches</p>
-                    <p className="mt-1 font-heading text-xl font-bold text-primary">128</p>
-                  </div>
-                  <div className="rounded-xl bg-accent/15 p-3.5">
-                    <p className="text-xs text-dark-green/70">Expiring Soon</p>
-                    <p className="mt-1 font-heading text-xl font-bold text-accent-dark">14</p>
-                  </div>
-                  <div className="rounded-xl bg-cream p-3.5 border border-dark-green/10">
-                    <p className="text-xs text-dark-green/70">Matched Today</p>
-                    <p className="mt-1 font-heading text-xl font-bold text-dark-green">92 kg</p>
-                  </div>
-                </div>
-
-                {/* Sample preview rows */}
-                <div className="mt-5 space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-dark-green/10 bg-cream/50 p-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-light-green text-primary">
-                        <PackageCheck className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-dark-green">
-                          Artisan Bakery Batch #402
-                        </p>
-                        <p className="text-xs text-dark-green/65">45 loaves • Pickup: Gulberg III</p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-light-green px-2.5 py-1 text-xs font-semibold text-primary">
-                      Available
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-dark-green/10 bg-cream/50 p-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent-dark">
-                        <Clock className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-dark-green">
-                          Prepared Meal Boxes #118
-                        </p>
-                        <p className="text-xs text-dark-green/65">80 boxes • Use by 08:00 PM</p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-[#9A5B0B]">
-                      Expiring Soon
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-dark-green/10 bg-cream/50 p-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-light-green text-primary">
-                        <TrendingUp className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-dark-green">
-                          NGO Match: Hope Shelter
-                        </p>
-                        <p className="text-xs text-dark-green/65">Pickup scheduled for 04:30 PM</p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-dark-green/10 px-2.5 py-1 text-xs font-semibold text-dark-green">
-                      Scheduled
-                    </span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

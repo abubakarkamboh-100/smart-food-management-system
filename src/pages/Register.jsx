@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, Leaf, Lock, Mail, Phone, User } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
+import BrandLogo from '../components/common/BrandLogo';
 import Card from '../components/common/Card';
 import FormInput, { FormSelect } from '../components/common/FormInput';
 import Button from '../components/common/Button';
@@ -108,9 +109,7 @@ export default function Register() {
       <div className="mx-auto max-w-lg px-4 sm:px-6">
         <Card className="p-7 sm:p-9 shadow-card">
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
-              <Leaf className="h-6 w-6" />
-            </div>
+            <BrandLogo variant="full" className="mx-auto h-10 sm:h-11 w-auto" />
             <h1 className="mt-4 font-heading text-2xl font-bold text-dark-green">
               Create Your Account
             </h1>

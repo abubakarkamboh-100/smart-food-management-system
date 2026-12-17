@@ -3,11 +3,11 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
-  Leaf,
   LogOut,
   Menu,
   X,
 } from 'lucide-react';
+import BrandLogo from '../common/BrandLogo';
 import { useAuth } from '../../contexts/AuthContext';
 
 const roleLinks = [
@@ -33,15 +33,13 @@ export default function DashboardLayout({
       <div>
         {/* Brand */}
         <div className="flex h-16 items-center justify-between border-b border-dark-green/10 px-5">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
-              <Leaf className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <span className="block font-heading text-sm font-bold text-dark-green">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0">
+            <BrandLogo variant="icon" className="h-9 w-9 shrink-0" />
+            <div className="leading-tight min-w-0">
+              <span className="block truncate font-heading text-sm font-bold text-dark-green">
                 Smart Food
               </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-primary">
+              <span className="block truncate text-[10px] font-semibold uppercase tracking-wider text-primary">
                 {roleTitle}
               </span>
             </div>

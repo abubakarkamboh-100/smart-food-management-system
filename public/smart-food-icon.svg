@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" width="104" height="104" role="img" aria-labelledby="title">
+  <title id="title">Smart Food symbol</title>
+  <g transform="translate(-0.68 2.65)">
+    <g fill="none" stroke="#087F5B" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37.6 11.6A41 41 0 1 0 89.95 50.7M82.5 55.25 89.95 47.8 97.4 55.25" stroke-width="5.6"/>
+    <circle cx="42.75" cy="10.35" r="4.75" stroke-width="3.6"/>
+  </g>
+  <path fill="#22A06B" d="M36.2 44.55C33.5 30.1 45.6 20.8 66 19.25C65.05 36.85 56.2 47.6 41.2 47.05C43.95 41.7 48.5 36.7 54.5 32.25C47.3 35.15 41 39.55 36.2 44.55Z"/>
+  <path fill="#142B35" d="M26.35 53.4H71.65C72.85 53.4 73.7 54.54 73.33 55.68C70.03 65.9 60.12 73.55 49 73.55C37.88 73.55 27.97 65.9 24.67 55.68C24.3 54.54 25.15 53.4 26.35 53.4Z"/>
+  </g>
+</svg>

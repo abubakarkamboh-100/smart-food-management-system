@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Leaf, Mail, MapPin, Phone, User } from 'lucide-react';
+import { Mail, MapPin, Phone, User } from 'lucide-react';
+import BrandLogo from '../common/BrandLogo';
 
 export default function Footer() {
   return (
@@ -8,18 +9,11 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div className="lg:col-span-1">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-                <Leaf className="h-5 w-5" />
-              </div>
-              <div className="leading-tight">
-                <span className="block font-heading text-base font-bold text-white">
-                  Smart Food
-                </span>
-                <span className="block text-[11px] font-medium text-light-green">
-                  Management System
-                </span>
-              </div>
+            <Link
+              to="/"
+              className="inline-flex items-center rounded-xl bg-white/95 px-3.5 py-2 shadow-sm"
+            >
+              <BrandLogo variant="full" className="h-9 w-auto" />
             </Link>
             <p className="mt-4 text-sm font-medium text-accent">
               Manage Smartly. Distribute Efficiently.

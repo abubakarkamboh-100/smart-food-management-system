@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AlertCircle, CheckCircle, Eye, EyeOff, Leaf, Lock, Mail } from 'lucide-react';
-import Card from '../components/common/Card';
+import { AlertCircle, CheckCircle, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import BrandLogo from '../components/common/BrandLogo';
 import FormInput from '../components/common/FormInput';
 import Button from '../components/common/Button';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,9 +18,21 @@ export default function Login() {
   const [submitError, setSubmitError] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const videoRef = useRef(null);
+  const [videoError, setVideoError] = useState(false);
 
   // Show message if redirected from register
   const fromRegister = location.state?.registered;
+
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl || videoError) return;
+    videoEl.muted = true;
+    const playPromise = videoEl.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+  }, [videoError]);
 
   const validate = () => {
     const nextErrors = {};
@@ -57,13 +69,42 @@ export default function Login() {
   };
 
   return (
-    <section className="py-12 sm:py-16 bg-cream">
-      <div className="mx-auto max-w-md px-4 sm:px-6">
-        <Card className="p-7 sm:p-9 shadow-card">
+    <section className="relative min-h-[calc(100vh-4rem)] flex items-center justify-center overflow-hidden bg-[#040B08] py-12 sm:py-16">
+      {/* Static fallback background (shown only if video playback fails) */}
+      {videoError && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[#040B08] bg-cover bg-center"
+          style={{ backgroundImage: "url('/videos/signin-earth-fallback.svg')" }}
+        />
+      )}
+
+      {/* Full-Screen Animated Background Video */}
+      {!videoError && (
+        <video
+          ref={videoRef}
+          src="/videos/signin-earth-background.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          onError={() => setVideoError(true)}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+      )}
+
+      {/* Subtle Dark Emerald / Black Overlay */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#040B08]/75 via-[#071811]/60 to-[#040B08]/80"
+      />
+
+      <div className="relative z-10 w-full max-w-md px-4 sm:px-6">
+        <div className="rounded-2xl border border-white/30 bg-white/85 backdrop-blur-xl p-7 sm:p-9 shadow-2xl">
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
-              <Leaf className="h-6 w-6" />
-            </div>
+            <BrandLogo variant="full" className="mx-auto h-10 sm:h-11 w-auto" />
             <h1 className="mt-4 font-heading text-2xl font-bold text-dark-green">
               Welcome Back
             </h1>
@@ -171,7 +212,7 @@ export default function Login() {
               Create an account
             </Link>
           </p>
-        </Card>
+        </div>
       </div>
     </section>
   );
