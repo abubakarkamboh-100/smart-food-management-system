@@ -185,7 +185,20 @@ class Sample(BaseModel):
     kg: float = Field(ge=0, le=1000)
 
 
+def ensure_serverless_table(db, model):
+    """On Vercel only, provision the two additive tables if migrations have not run."""
+    if os.getenv("VERCEL") == "1" and db.bind.dialect.name == "postgresql":
+        from sqlalchemy import inspect, text
+        conn = db.connection()
+        table = model.__table__
+        if not inspect(conn).has_table(table.name):
+            conn.execute(text("SELECT pg_advisory_xact_lock(70177391)"))
+            table.create(conn, checkfirst=True)
+            db.commit()
+
+
 def save(sample, source, db):
+    ensure_serverless_table(db, Reading)
     row = Reading(**sample.model_dump(), source=source)
     db.add(row)
     if sample.temperature > 5 or sample.temperature < 0:
@@ -217,6 +230,7 @@ def simulate(sample: Sample, db=Depends(get_db), user=Depends(require_admin)):
 
 @router.get("/readings")
 def readings(db=Depends(get_db), user=Depends(require_admin)):
+    ensure_serverless_table(db, Reading)
     return db.query(Reading).order_by(Reading.id.desc()).limit(30).all()
 
 
@@ -296,6 +310,7 @@ def deliver(address, token):
 
 @router.post("/forgot")
 def forgot(payload: Email, bg: BackgroundTasks, db=Depends(get_db)):
+    ensure_serverless_table(db, ResetToken)
     if not os.getenv("SMTP_HOST") or not os.getenv("SMTP_FROM"):
         raise HTTPException(503, "Email delivery is not configured.")
     u = db.query(User).filter_by(email=str(payload.email), is_active=True).first()
@@ -314,6 +329,7 @@ def forgot(payload: Email, bg: BackgroundTasks, db=Depends(get_db)):
 
 @router.post("/reset")
 def reset(payload: Change, db=Depends(get_db)):
+    ensure_serverless_table(db, ResetToken)
     row = (
         db.query(ResetToken)
         .filter(ResetToken.digest == digest(payload.token), ResetToken.expiry > now())
