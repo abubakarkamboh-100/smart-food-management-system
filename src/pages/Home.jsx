@@ -8,8 +8,7 @@ import {
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
 import StatCard from '../components/common/StatCard';
-import FoodCard from '../components/food/FoodCard';
-import { demoFoodListings } from '../data/foodListings';
+import {Listings} from './AvailableFood';
 import {
   howItWorksSteps,
   mainFeatures,
@@ -19,7 +18,11 @@ import {
 } from '../data/platformData';
 
 export default function Home() {
-  const latestListings = demoFoodListings.slice(0, 3);
+  const [counts,setCounts] = useState([])
+  useEffect(()=>{fetch((import.meta.env.VITE_API_BASE_URL||'')+'/api/lab/impact')
+    .then(r=>r.json()).then(setCounts).catch(()=>setCounts([]))},[])
+  const labels=['Available batches','Verified NGOs','Completed donations','Delivery receipts']
+
   const videoRef = useRef(null);
   const [videoError, setVideoError] = useState(false);
 
@@ -124,13 +127,13 @@ export default function Home() {
       <section className="bg-white py-14 border-y border-dark-green/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {platformStats.map((stat) => (
+            {platformStats.map((stat,i) => (
               <StatCard
                 key={stat.label}
                 icon={stat.icon}
-                value={stat.value}
-                label={stat.label}
-                sublabel={stat.sublabel}
+                value={counts[i]??'–'}
+                label={labels[i]}
+                sublabel='Database records'
                 accentColor={stat.accentColor}
               />
             ))}
@@ -229,14 +232,14 @@ export default function Home() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="max-w-2xl">
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Demonstration Listings
+                Live directory
               </span>
               <h2 className="mt-2 font-heading text-3xl font-bold text-dark-green sm:text-4xl">
                 Latest Available Food
               </h2>
               <p className="mt-3 text-base text-dark-green/75">
-                Explore sample surplus food batches with storage requirements, preparation times,
-                and pickup locations.
+                Explore current surplus food batches with storage requirements
+                and expiry times.
               </p>
             </div>
             <Button variant="primary" to="/available-food">
@@ -245,11 +248,7 @@ export default function Home() {
             </Button>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {latestListings.map((item) => (
-              <FoodCard key={item.id} item={item} />
-            ))}
-          </div>
+            <Listings limit={3}/>
         </div>
       </section>
 

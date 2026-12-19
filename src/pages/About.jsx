@@ -143,7 +143,7 @@ export default function About() {
                 See How It Works
               </Button>
               <Button variant="outline" to="/available-food">
-                Explore Demo Listings
+                Explore Available Listings
               </Button>
             </div>
           </Card>

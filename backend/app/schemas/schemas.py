@@ -145,6 +145,8 @@ class SurplusCreate(BaseModel):
 
 
 class SurplusResponse(BaseModel):
+    score: Optional[float]=None
+    distance: Optional[float]=None
     id: int
     food_item_id: int
     surplus_quantity: Decimal
@@ -169,6 +171,9 @@ class DonationRequestCreate(BaseModel):
 
 
 class DonationRequestResponse(BaseModel):
+    task_id: Optional[int]=None
+    confirmed: bool=False
+    scheduled_at: Optional[datetime]=None
     id: int
     surplus_food_id: int
     requester_id: int

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.routers import lab
 from app.database import engine, Base
 from app.routers import (
     auth, users, food_items, surplus, donation_requests,
@@ -57,7 +58,7 @@ def reset_rate_limiter() -> None:
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next: Callable) -> Response:
-    if request.url.path == "/api/auth/login" and request.method == "POST":
+    if request.url.path in ("/api/auth/login","/api/lab/forgot","/api/lab/reset") and request.method == "POST":
         client_ip = request.client.host if request.client else "unknown"
         now = time.time()
         window = now - LOGIN_RATE_WINDOW
@@ -91,6 +92,7 @@ async def security_headers_middleware(request: Request, call_next: Callable) -> 
 # ---------------------------------------------------------------------------
 # Routers
 # ---------------------------------------------------------------------------
+app.include_router(lab.router)
 app.include_router(auth.router,                prefix="/api/auth",         tags=["Authentication"])
 app.include_router(users.router,               prefix="/api/users",        tags=["Users"])
 app.include_router(food_items.router,          prefix="/api/food",         tags=["Food Inventory"])

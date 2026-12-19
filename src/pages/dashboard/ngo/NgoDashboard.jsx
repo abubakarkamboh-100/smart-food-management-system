@@ -68,8 +68,8 @@ function mapSurplusToFood(s) {
     location: fi.pickup_location || 'Pickup location on approval',
     expiry: expDate,
     urgency,
-    distanceKm: fi.pickup_latitude ? 'Nearby' : 'N/A',
-    matchScore: urgency === 'High' ? 92 : 82,
+    distanceKm: s.distance ?? 'Unknown',
+    suitabilityScore: s.score,
   };
 }
 
@@ -83,7 +83,7 @@ function mapNgoRequest(req) {
   };
   const statusLabel = statusMap[req.status] || 'Pending';
   return {
-    id: req.id,
+    id: req.id, taskId:req.task_id, confirmed:req.confirmed, unit:req.unit,
     foodName: `Surplus #${req.surplus_food_id}`,
     provider: 'Food Provider',
     quantity: `${req.requested_quantity} ${req.unit}`,
@@ -140,7 +140,7 @@ export default function NgoDashboard() {
             provider: r.provider,
             quantity: r.quantity,
             receivedDate: r.requestedAt,
-            confirmed: true,
+            confirmed:r.confirmed, taskId:r.taskId, unit:r.unit,
           }))
       );
       if (ngoProfile) {
@@ -248,10 +248,10 @@ export default function NgoDashboard() {
     try {
       const target = received.find((r) => r.id === id);
       const qty = parseFloat(target?.quantity) || 1;
-      await pickupApi.confirm(id, { received_quantity: qty, unit: 'kg' }).catch(() => {});
+      await pickupApi.confirm(target.taskId, { received_quantity: qty, unit: target.unit });
       setReceived((prev) => prev.map((r) => (r.id === id ? { ...r, confirmed: true } : r)));
-    } catch {
-      setReceived((prev) => prev.map((r) => (r.id === id ? { ...r, confirmed: true } : r)));
+    } catch (err) {
+      setApiError(err.message);
     }
   };
 
@@ -314,7 +314,7 @@ export default function NgoDashboard() {
                           </p>
                         </div>
                         <span className="rounded-full bg-light-green px-2.5 py-1 text-xs font-semibold text-primary">
-                          {item.suitabilityScore}% Match
+                          {item.suitabilityScore==null?'Unrated':item.suitabilityScore+'% Match'}
                         </span>
                       </div>
                     ))}
@@ -446,7 +446,7 @@ export default function NgoDashboard() {
                           className="w-full"
                           onClick={() => {
                             setRequestTarget(item);
-                            setRequestQty(item.quantity);
+                            setRequestQty(String(item.quantityNum));
                             setRequestError('');
                           }}
                         >
@@ -486,7 +486,7 @@ export default function NgoDashboard() {
                     <Card key={item.id} hover>
                       <div className="flex items-center justify-between">
                         <span className="rounded-full bg-light-green px-3 py-1 text-xs font-bold text-primary">
-                          {item.suitabilityScore}% Suitability Match
+                          {item.suitabilityScore==null?'Unrated':item.suitabilityScore+'% Suitability Match'}
                         </span>
                         <span className="text-xs font-semibold text-accent-dark">
                           Urgency: {item.urgency}
@@ -513,7 +513,7 @@ export default function NgoDashboard() {
                           className="w-full"
                           onClick={() => {
                             setRequestTarget(item);
-                            setRequestQty(item.quantity);
+                            setRequestQty(String(item.quantityNum));
                           }}
                         >
                           Request Recommended Batch

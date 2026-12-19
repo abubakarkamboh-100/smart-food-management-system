@@ -44,6 +44,7 @@ def create_request(
     if existing:
         raise HTTPException(status_code=409, detail="You already have an active request for this surplus listing.")
 
+    if payload.unit != surplus.unit: raise HTTPException(422,"Unit mismatch")
     if payload.requested_quantity > surplus.surplus_quantity:
         raise HTTPException(status_code=422, detail="Requested quantity exceeds available surplus quantity.")
 
@@ -109,13 +110,16 @@ def decide_request(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_provider_or_admin),
 ):
-    dr = db.query(DonationRequest).filter(DonationRequest.id == request_id).first()
+    dr = db.query(DonationRequest).filter(DonationRequest.id == request_id).with_for_update().first()
     if not dr:
         raise HTTPException(status_code=404, detail="Donation request not found.")
-    surplus_obj = db.query(SurplusFood).filter(SurplusFood.id == dr.surplus_food_id).first()
+    surplus_obj = db.query(SurplusFood).filter(SurplusFood.id == dr.surplus_food_id).with_for_update().first()
     food_obj = surplus_obj.food_item if surplus_obj else None
     if current_user.role.value != "admin" and (not food_obj or food_obj.provider_id != current_user.id):
         raise HTTPException(status_code=403, detail="You can only decide on donation requests for your own food listings.")
+    if payload.action=="approve" and food_obj:
+        from app.services.expiry_service import compute_food_status
+        if compute_food_status(food_obj)==FoodStatus.expired: raise HTTPException(422,"Food expired")
     if dr.status != DonationStatus.pending:
         raise HTTPException(status_code=409, detail="Request has already been decided.")
 

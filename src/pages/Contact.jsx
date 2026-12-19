@@ -56,8 +56,9 @@ export default function Contact() {
       return;
     }
     setErrors({});
+    window.location.href='mailto:smartfoodsystem.contact@gmail.com?subject='+encodeURIComponent(formData.subject)+'&body='+encodeURIComponent(formData.name+' <'+formData.email+'>\n'+formData.message);
     setSubmitted(true);
-    setFormData(initialForm);
+
   };
 
   return (
@@ -172,10 +173,9 @@ export default function Contact() {
                   <div className="mt-6 flex items-start gap-3 rounded-xl border border-primary/25 bg-light-green p-4 text-sm text-dark-green">
                     <CheckCircle2 className="h-5 w-5 shrink-0 text-primary mt-0.5" />
                     <div>
-                      <p className="font-semibold text-primary">Form Validated Successfully</p>
+                      <p className="font-semibold text-primary">Finish in your email app</p>
                       <p className="mt-0.5 text-dark-green/80">
-                        Your inquiry passed client-side validation. Backend message submission will
-                        be connected in Part 3.
+                        Check the draft and press Send. If no email app opened, copy your message to the address shown here.
                       </p>
                     </div>
                   </div>
@@ -228,7 +228,7 @@ export default function Contact() {
                   <div className="pt-2">
                     <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto">
                       <Send className="h-4 w-4" />
-                      Send Message
+                      Open email draft
                     </Button>
                   </div>
                 </form>

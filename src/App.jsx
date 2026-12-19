@@ -1,3 +1,5 @@
+import {Alerts} from "./pages/Insights";
+import Insights,{Reset,Track} from "./pages/Insights";
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -27,6 +29,7 @@ export default function App() {
     <BrowserRouter>
       {/* AuthProvider must be inside BrowserRouter so it can call useNavigate */}
       <AuthProvider>
+        <Alerts/>
         <Routes>
           {/* ── Role Dashboards (protected, role-specific) ─────────────── */}
           <Route
@@ -72,6 +75,9 @@ export default function App() {
                   <Route path="/about" element={<About />} />
                   <Route path="/how-it-works" element={<HowItWorks />} />
                   <Route path="/available-food" element={<AvailableFood />} />
+                  <Route path="/insights" element={<Insights/>}/>
+                  <Route path="/reset" element={<Reset/>}/>
+                  <Route path="/track/:id/:signature" element={<Track/>}/>
                   <Route path="/dashboards" element={<DashboardsHub />} />
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/login" element={<Login />} />

@@ -104,7 +104,7 @@ def accept_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_volunteer),
 ):
-    task = db.query(DeliveryTask).filter(DeliveryTask.id == task_id).first()
+    task = db.query(DeliveryTask).filter(DeliveryTask.id == task_id).with_for_update().first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found.")
     if task.status != DeliveryStatus.available:
@@ -147,12 +147,14 @@ def update_task_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    task = db.query(DeliveryTask).filter(DeliveryTask.id == task_id).first()
+    task = db.query(DeliveryTask).filter(DeliveryTask.id == task_id).with_for_update().first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found.")
     if current_user.role.value == "volunteer" and task.volunteer_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not your assigned task.")
 
+    if current_user.role.value not in ("volunteer","admin"):
+        raise HTTPException(403, "Only assigned volunteers or admins may update tasks")
     new_status = DeliveryStatus(payload.status)
     allowed = VALID_TRANSITIONS.get(task.status, [])
     if new_status not in allowed:
@@ -202,9 +204,12 @@ def confirm_delivery(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    task = db.query(DeliveryTask).filter(DeliveryTask.id == task_id).first()
+    task = db.query(DeliveryTask).filter(DeliveryTask.id == task_id).with_for_update().first()
     if not task or task.status != DeliveryStatus.delivered:
         raise HTTPException(status_code=404, detail="Delivered task not found.")
+    dr=db.get(DonationRequest,db.get(PickupSchedule,task.pickup_schedule_id).donation_request_id)
+    if current_user.id!=dr.requester_id and current_user.role.value!="admin": raise HTTPException(403,"Only recipient or admin may confirm")
+    if payload.unit!=dr.unit or payload.received_quantity>dr.requested_quantity: raise HTTPException(422,"Invalid delivery quantity")
     if task.confirmation:
         raise HTTPException(status_code=409, detail="Delivery already confirmed.")
 

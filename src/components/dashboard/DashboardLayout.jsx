@@ -141,7 +141,7 @@ export default function DashboardLayout({
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 rounded-full bg-light-green px-3 py-1 text-xs font-semibold text-primary md:inline-flex">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Live API Connected
+              Account workspace
             </span>
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2.5">
@@ -181,6 +181,7 @@ export default function DashboardLayout({
 
         {/* Page Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <Link className="inline-block mb-4 text-primary font-bold" to="/insights">Insights · Forecasting, storage and tracking →</Link>
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
       </div>

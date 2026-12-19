@@ -11,7 +11,7 @@ from app.models.models import (
 )
 from app.schemas.schemas import TokenResponse, UserPublicResponse, UserRegisterRequest
 from app.utils.dependencies import get_current_active_user
-from app.utils.security import create_access_token, hash_password, verify_password
+from app.utils.security import session_version, create_access_token, hash_password, verify_password
 from app.config import settings
 
 router = APIRouter()
@@ -59,7 +59,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
             headers={"WWW-Authenticate": "Bearer"},
         )
     token = create_access_token(
-        data={"sub": str(user.id), "role": user.role.value},
+        data={"sub": str(user.id), "role": user.role.value, "pv": session_version(user.hashed_password)},
         expires_delta=timedelta(minutes=settings.access_token_expire_minutes),
     )
     return TokenResponse(

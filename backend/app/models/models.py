@@ -275,6 +275,18 @@ class DonationRequest(Base):
 # ---------------------------------------------------------------------------
 # 9. pickup_schedules
 # ---------------------------------------------------------------------------
+    @property
+    def task_id(self):
+        return self.pickup_schedule.delivery_task.id if self.pickup_schedule and self.pickup_schedule.delivery_task else None
+
+    @property
+    def confirmed(self):
+        return bool(self.task_id and self.pickup_schedule.delivery_task.confirmation)
+
+    @property
+    def scheduled_at(self):
+        return self.pickup_schedule.scheduled_at if self.pickup_schedule else None
+
 class PickupSchedule(Base):
     __tablename__ = "pickup_schedules"
 

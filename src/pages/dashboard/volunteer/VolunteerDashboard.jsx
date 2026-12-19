@@ -394,10 +394,10 @@ export default function VolunteerDashboard() {
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-soft-gray/60 pb-3">
                     <div>
                       <h3 className="font-heading text-base font-bold text-dark-green">
-                        Suggested Pickup Sequence ({routeData.stop_count || 0} stops)
+                        Suggested Pickup Sequence ({routeData.total_active_tasks || 0} stops)
                       </h3>
                       <p className="text-xs text-dark-green/65">
-                        Algorithm: {routeData.algorithm || 'Greedy Nearest-Neighbor'}
+                        Algorithm: {routeData.routing_method || routeData.algorithm || 'Greedy Nearest-Neighbor'}
                       </p>
                     </div>
                     <div className="flex gap-4 text-xs">
@@ -405,19 +405,19 @@ export default function VolunteerDashboard() {
                         Optimized: {routeData.optimized_distance_km ?? 0} km
                       </span>
                       <span className="rounded-lg bg-warm-cream px-3 py-1.5 font-semibold text-dark-green/80">
-                        FIFO Baseline: {routeData.fifo_distance_km ?? 0} km
+                        FIFO Baseline: {routeData.baseline_distance_km ?? 0} km
                       </span>
                     </div>
                   </div>
-                  {Array.isArray(routeData.stops) && routeData.stops.length > 0 ? (
+                  {Array.isArray(routeData.optimized_stops) && routeData.optimized_stops.length > 0 ? (
                     <ol className="mt-4 space-y-2">
-                      {routeData.stops.map((stop, idx) => (
+                      {routeData.optimized_stops.map((stop, idx) => (
                         <li key={stop.task_id || idx} className="flex items-center justify-between rounded-xl border border-soft-gray/60 px-4 py-2.5 text-sm">
                           <span className="font-medium text-dark-green">
-                            {idx + 1}. Task #{stop.task_id} — {stop.label || stop.pickup_location || 'Pickup Stop'}
+                            {idx + 1}. Task #{stop.task_id} — {stop.pickup_name || stop.pickup_address || 'Pickup Stop'}
                           </span>
                           <span className="text-xs text-dark-green/65">
-                            {stop.leg_distance_km != null ? `${stop.leg_distance_km} km` : 'No coords'}
+                            {stop.direct_leg_km != null ? `${stop.direct_leg_km} km` : 'No coords'}
                           </span>
                         </li>
                       ))}

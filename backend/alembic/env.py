@@ -27,6 +27,7 @@ if config.config_file_name is not None:
 # Import all models so Alembic can detect schema changes
 from app.database import Base  # noqa
 from app.models.models import *  # noqa
+from app.routers.lab import Reading, ResetToken
 
 target_metadata = Base.metadata
 

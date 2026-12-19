@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?Set PG_PASSWORD to a random hex value}
+    volumes:
+      - sfms-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${PG_PASSWORD}@db/postgres
+      APP_ENV: production
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8719}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      DEVICE_KEY: ${DEVICE_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    ports:
+      - "127.0.0.1:8719:8719"
+volumes:
+  sfms-data:

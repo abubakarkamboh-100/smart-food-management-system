@@ -42,9 +42,9 @@ export default function DashboardsHub() {
   return (
     <div>
       <PageHeader
-        eyebrow="Part 2 Frontend Modules"
-        title="Role-Based Dashboards (Demo)"
-        subtitle="Explore all four role-specific dashboard interfaces. Changes update local session state only until backend integration in Part 3."
+        eyebrow="Operations"
+        title="Role dashboards"
+        subtitle="Sign in to your assigned role to work with stored records."
       />
 
       <section className="py-14 bg-cream">

@@ -1,0 +1,17 @@
+food/ 201
+surplus/ 201
+lab/partners/5 200
+donations/ 201
+donations/2/decision 200
+lab/directory 200
+pickup/schedules 201
+pickup/tasks 200
+pickup/tasks/2/accept 200
+pickup/tasks/2/status 200
+pickup/tasks/2/status 200
+pickup/tasks/2/status 200
+pickup/tasks/2/confirm 201
+donations/my 200
+lab/simulate 200
+lab/readings 200
+PASS

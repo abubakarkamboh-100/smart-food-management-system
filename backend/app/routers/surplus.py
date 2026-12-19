@@ -18,10 +18,13 @@ def create_surplus(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_provider),
 ):
-    food = db.query(FoodItem).filter(FoodItem.id == payload.food_item_id, FoodItem.provider_id == current_user.id).first()
+    food = db.query(FoodItem).filter(FoodItem.id == payload.food_item_id, FoodItem.provider_id == current_user.id).with_for_update().first()
     if not food:
         raise HTTPException(status_code=404, detail="Food item not found or not yours.")
-    if food.status == FoodStatus.expired:
+    from app.services.expiry_service import compute_food_status
+    if payload.unit != food.unit:raise HTTPException(422,"Use stock unit")
+    if db.query(SurplusFood).filter_by(food_item_id=food.id).first():raise HTTPException(409,"This batch has already been listed")
+    if compute_food_status(food) == FoodStatus.expired:
         raise HTTPException(status_code=422, detail="Cannot create surplus from expired food.")
     if payload.surplus_quantity > food.quantity:
         raise HTTPException(status_code=422, detail="Surplus quantity exceeds available stock.")
@@ -72,7 +75,22 @@ def list_surplus(
     q = db.query(SurplusFood)
     if is_active is not None:
         q = q.filter(SurplusFood.is_active == is_active)
-    return q.offset(skip).limit(limit).all()
+    if is_active:
+        from datetime import datetime,timezone
+        q=q.join(FoodItem).filter(FoodItem.expiry_datetime>datetime.now(timezone.utc),SurplusFood.surplus_quantity>0)
+    records=q.offset(skip).limit(limit).all()
+    if current_user.role.value=='ngo' and is_active:
+        from app.services.matching_service import run_weighted_matching
+        for listing in records:
+            try:
+                result=run_weighted_matching(listing.id,db)
+            except ValueError:
+                continue
+            match=next((m for m in result.matches if m.ngo_user_id==current_user.id),None)
+            if match:
+                listing.score=match.total_score
+                listing.distance=match.distance_km
+    return records
 
 
 @router.get("/{surplus_id}", response_model=SurplusResponse)

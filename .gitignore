@@ -33,3 +33,10 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+iot/SmartBin/sfms_device_config.h
+iot/.pio/
+*.db
+__pycache__/
+
+.vercel/

@@ -4,7 +4,7 @@
  * Base URL is read from VITE_API_BASE_URL env variable.
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 // ─── Token helpers (per-tab session isolation via sessionStorage) ────────────
 export const tokenStorage = {
@@ -240,7 +240,7 @@ export const pickup = {
 export const notifications = {
   list: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
-    return get(`/api/notifications${qs ? '?' + qs : ''}`);
+    return get(`/api/notifications/${qs ? '?' + qs : ''}`);
   },
   markRead: (id) => patch(`/api/notifications/${id}/read`, {}),
   markAllRead: () => patch('/api/notifications/read-all', {}),
@@ -307,7 +307,7 @@ export const reports = {
    */
   download: async (reportType, format = 'csv') => {
     const token = tokenStorage.get();
-    const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
     const response = await fetch(
       `${BASE_URL}/api/reports/${reportType}?format=${format}`,
       { headers: { Authorization: `Bearer ${token}` } }

@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     # App
     app_env: str = "development"
+    public_url: str = "http://localhost:5173"
 
     @property
     def allowed_origins_list(self) -> List[str]:

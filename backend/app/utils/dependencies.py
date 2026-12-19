@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.models import User, UserRole
-from app.utils.security import decode_token
+from app.utils.security import session_version, decode_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
@@ -29,7 +29,7 @@ def get_current_user(
         raise credentials_exc
 
     user = db.query(User).filter(User.id == user_id, User.is_active == True).first()
-    if not user:
+    if not user or payload.get("pv") != session_version(user.hashed_password):
         raise credentials_exc
     return user
 

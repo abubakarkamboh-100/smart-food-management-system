@@ -132,7 +132,7 @@ function mapRequestFromApi(req) {
     ngoName: `NGO #${req.requester_id}`,
     foodName: `Surplus #${req.surplus_food_id}`,
     requestedQty: `${req.requested_quantity} ${req.unit}`,
-    pickupSchedule: req.created_at ? req.created_at.slice(0, 10) : 'TBD',
+    scheduled: !!req.scheduled_at, pickupSchedule: req.scheduled_at ? new Date(req.scheduled_at).toLocaleString() : 'TBD',
     status: statusMap[req.status] || 'Pending',
   };
 }

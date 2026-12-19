@@ -30,3 +30,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 def decode_token(token: str) -> dict:
     """Decode and return JWT payload. Raises JWTError on failure."""
     return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+
+def session_version(hashed):
+    import hashlib,hmac
+    return hmac.new(settings.secret_key.encode(),hashed.encode(),'sha256').hexdigest()

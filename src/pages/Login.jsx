@@ -183,9 +183,7 @@ export default function Login() {
                 <span>Remember me</span>
               </label>
 
-              <span className="font-medium text-dark-green/50 cursor-not-allowed text-xs">
-                Forgot password? (coming soon)
-              </span>
+              <Link className="font-semibold text-primary" to="/reset">Forgot password?</Link>
             </div>
 
             <Button
