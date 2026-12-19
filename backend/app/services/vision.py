@@ -13,9 +13,15 @@ def session():
 
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
-    return ort.InferenceSession(
-        str(MODELS / "mobile.onnx"), options, providers=["CPUExecutionProvider"]
-    )
+    path = MODELS / "mobile.onnx"
+    if path.exists():
+        source = str(path)
+    else:
+        import hashlib
+        source = b"".join(p.read_bytes() for p in sorted(MODELS.glob("mobile.onnx.part???")))
+        if hashlib.sha256(source).hexdigest() != "dffa2161e0a8952958d80ff380df02b25b556684e52d55f5d61f16fad049587a":
+            raise RuntimeError("Incomplete MobileNet artifact")
+    return ort.InferenceSession(source, options, providers=["CPUExecutionProvider"])
 
 
 def features(im, explain=False):

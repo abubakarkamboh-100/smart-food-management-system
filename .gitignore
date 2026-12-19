@@ -40,3 +40,4 @@ iot/.pio/
 __pycache__/
 
 .vercel/
+*.part[0-9][0-9][0-9]
